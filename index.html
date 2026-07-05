@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+<title>Dhanu — Meditation Coaching</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { margin:0; background:#10201E; }
+  .font-serif { font-family: 'Fraunces', serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// Your WhatsApp number, country code + number, no + no spaces
+const WHATSAPP_NUMBER = "917903994405";
+
+// Your UPI ID for GPay payments
+const UPI_ID = "us2023139@okicici";
+
+const SERVICES = [
+  { id: 1, title: "1:1 Sleep Coaching", desc: "Fall asleep naturally, no screens no pills.", duration: "45 min", price: "$60" },
+  { id: 2, title: "Energy & Focus (Brahmacharya)", desc: "Channel your energy for clarity and drive.", duration: "45 min", price: "$60" },
+  { id: 3, title: "Self-Awareness Session", desc: "Ancient practices for modern stillness.", duration: "60 min", price: "$75" },
+  { id: 4, title: "Live Group Meditation", desc: "Join a live guided sit with me.", duration: "30 min", price: "$20" },
+];
+
+const SLOTS = [
+  "Mon 3:00 PM", "Mon 4:00 PM", "Mon 5:00 PM",
+  "Tue 3:00 PM", "Tue 4:00 PM", "Tue 5:00 PM",
+  "Wed 3:00 PM", "Wed 4:00 PM", "Wed 5:00 PM",
+  "Thu 3:00 PM", "Thu 4:00 PM", "Thu 5:00 PM",
+  "Fri 3:00 PM", "Fri 4:00 PM", "Fri 5:00 PM",
+  "Sat 3:00 PM", "Sat 4:00 PM", "Sat 5:00 PM",
+  "Sun 3:00 PM", "Sun 4:00 PM", "Sun 5:00 PM",
+];
+
+function formatTime(s) {
+  const m = Math.floor(s / 60).toString().padStart(2, "0");
+  const sec = (s % 60).toString().padStart(2, "0");
+  return `${m}:${sec}`;
+}
+
+function BottomNav({ tab, setTab }) {
+  const items = [
+    { id: "home", icon: "🏠", label: "Home" },
+    { id: "timer", icon: "⏱️", label: "Timer" },
+    { id: "booking", icon: "📅", label: "Book" },
+    { id: "chat", icon: "💬", label: "Chat" },
+    { id: "profile", icon: "📱", label: "Profile" },
+  ];
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 bg-[#0D1917]/95 backdrop-blur border-t border-[#233833] flex justify-around py-2 max-w-md mx-auto">
+      {items.map((it) => {
+        const active = tab === it.id;
+        return (
+          <button key={it.id} onClick={() => setTab(it.id)} className="flex flex-col items-center gap-1 px-3 py-1">
+            <span style={{fontSize:'18px', filter: active ? 'none' : 'grayscale(1) opacity(0.5)'}}>{it.icon}</span>
+            <span className={`text-[10px] ${active ? "text-[#C9A24B]" : "text-[#5E7168]"}`}>{it.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+function HomeTab({ streak, setTab }) {
+  return (
+    <div className="px-5 pt-6 pb-24 flex flex-col gap-5">
+      <div>
+        <p className="text-[#8FA69C] text-sm">Namaste 🙏</p>
+        <h1 className="font-serif text-2xl text-[#EFEAE0]">Dhanu's Practice Space</h1>
+      </div>
+      <div className="rounded-2xl bg-[#172B27] border border-[#233833] p-4 flex items-center gap-4">
+        <div className="w-12 h-12 rounded-full bg-[#C9A24B]/15 flex items-center justify-center text-xl">🔥</div>
+        <div>
+          <p className="text-[#EFEAE0] font-medium">{streak}-day streak</p>
+          <p className="text-xs text-[#8FA69C]">Keep the light going</p>
+        </div>
+      </div>
+      <div>
+        <h2 className="text-sm uppercase tracking-wider text-[#8FA69C] mb-3">Services</h2>
+        <div className="flex flex-col gap-3">
+          {SERVICES.map((s) => (
+            <div key={s.id} className="rounded-2xl bg-[#172B27] border border-[#233833] p-4">
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="text-[#EFEAE0] font-medium">{s.title}</p>
+                  <p className="text-xs text-[#8FA69C] mt-1">{s.desc}</p>
+                </div>
+                <span className="text-[#C9A24B] text-sm font-medium whitespace-nowrap ml-2">{s.price}</span>
+              </div>
+              <div className="flex items-center justify-between mt-3">
+                <span className="text-xs text-[#5E7168]">{s.duration}</span>
+                <button onClick={() => setTab("booking")} className="text-xs rounded-full bg-[#C9A24B] text-[#10201E] font-medium px-4 py-1.5">Book</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TimerTab({ onSessionComplete }) {
+  const [seconds, setSeconds] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const intervalRef = useRef(null);
+
+  useEffect(() => {
+    if (running) {
+      intervalRef.current = setInterval(() => setSeconds((s) => s + 1), 1000);
+    } else {
+      clearInterval(intervalRef.current);
+    }
+    return () => clearInterval(intervalRef.current);
+  }, [running]);
+
+  const handleStop = () => {
+    setRunning(false);
+    if (seconds > 0) onSessionComplete(seconds);
+    setSeconds(0);
+    setShowExitConfirm(false);
+  };
+
+  return (
+    <div className="px-5 pt-8 pb-24 flex flex-col items-center gap-8">
+      <h1 className="font-serif text-xl text-[#EFEAE0]">Meditation Timer</h1>
+      <div className="relative w-56 h-56 flex items-center justify-center">
+        <div className={`absolute inset-0 rounded-full border-2 border-[#C9A24B]/40 ${running ? "animate-pulse" : ""}`}
+             style={{ transform: running ? "scale(1.05)" : "scale(1)", transition: "transform 3s ease-in-out" }} />
+        <div className="absolute inset-4 rounded-full border border-[#233833]" />
+        <span className="font-serif text-4xl text-[#EFEAE0] tabular-nums">{formatTime(seconds)}</span>
+      </div>
+      {!running ? (
+        <button onClick={() => setRunning(true)} className="flex items-center gap-2 rounded-full bg-[#C9A24B] text-[#10201E] font-medium px-8 py-3">
+          ▶️ Begin Sitting
+        </button>
+      ) : (
+        <div className="flex gap-3">
+          <button onClick={() => setRunning(false)} className="flex items-center gap-2 rounded-full border border-[#233833] text-[#EFEAE0] px-6 py-3">⏸️ Pause</button>
+          <button onClick={() => setShowExitConfirm(true)} className="flex items-center gap-2 rounded-full border border-[#7A4B4B] text-[#D89999] px-6 py-3">⏹️ End</button>
+        </div>
+      )}
+      <p className="text-xs text-[#5E7168] text-center max-w-xs">
+        While a session is active, this screen stays in focus. Ending early asks for confirmation — so a moment of distraction doesn't end your sit.
+      </p>
+      {showExitConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-6">
+          <div className="w-full max-w-xs rounded-2xl bg-[#172B27] border border-[#233833] p-6 text-center">
+            <p className="text-[#EFEAE0] font-medium mb-1">End this session?</p>
+            <p className="text-xs text-[#8FA69C] mb-5">Only exit if it's truly urgent.</p>
+            <div className="flex flex-col gap-2">
+              <button onClick={handleStop} className="rounded-full bg-[#7A4B4B] text-[#EFEAE0] text-sm py-2">Yes, it's urgent — end session</button>
+              <button onClick={() => setShowExitConfirm(false)} className="rounded-full border border-[#233833] text-[#8FA69C] text-sm py-2">Stay seated</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BookingTab() {
+  const [selected, setSelected] = useState(null);
+  const [confirmed, setConfirmed] = useState(false);
+
+  if (confirmed) {
+    const waMessage = encodeURIComponent(`Hi Dhanu, I'd like to book: ${selected}`);
+    return (
+      <div className="px-5 pt-12 pb-24 flex flex-col items-center text-center gap-4">
+        <span className="text-4xl">✅</span>
+        <h2 className="font-serif text-xl text-[#EFEAE0]">Slot Selected</h2>
+        <p className="text-sm text-[#8FA69C]">{selected}</p>
+
+        <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${waMessage}`} target="_blank" rel="noopener noreferrer"
+           className="w-full rounded-full bg-[#25D366] text-[#10201E] font-medium py-3 flex items-center justify-center gap-2">
+          💬 Confirm on WhatsApp
+        </a>
+        <p className="text-[10px] text-[#5E7168] -mt-2">Tap above so Dhanu actually sees your booking</p>
+
+        <div className="rounded-2xl bg-[#172B27] border border-[#233833] p-5 flex flex-col items-center gap-3 mt-2">
+          <p className="text-xs text-[#8FA69C]">Scan to pay via GPay</p>
+          <img src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(`upi://pay?pa=${UPI_ID}&pn=Dhanu Meditation`)}`} alt="GPay UPI QR code" className="rounded-xl" width={150} height={150} />
+        </div>
+        <p className="text-xs text-[#5E7168]">Meet link will be shared on WhatsApp before the session</p>
+        <button onClick={() => { setConfirmed(false); setSelected(null); }} className="text-xs text-[#C9A24B] underline mt-2">Book another</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="px-5 pt-6 pb-24 flex flex-col gap-5">
+      <h1 className="font-serif text-xl text-[#EFEAE0]">Book a Session</h1>
+      <div className="flex flex-col gap-2">
+        {SLOTS.map((slot) => (
+          <button key={slot} onClick={() => setSelected(slot)}
+                  className={`rounded-xl border px-4 py-3 text-left text-sm transition-colors ${selected === slot ? "border-[#C9A24B] bg-[#C9A24B]/10 text-[#EFEAE0]" : "border-[#233833] text-[#8FA69C]"}`}>
+            {slot}
+          </button>
+        ))}
+      </div>
+      <button disabled={!selected} onClick={() => setConfirmed(true)}
+              className="rounded-full bg-[#C9A24B] disabled:bg-[#233833] disabled:text-[#5E7168] text-[#10201E] font-medium py-3">
+        Confirm Slot
+      </button>
+      <p className="text-xs text-[#5E7168] text-center">GPay QR shown after confirmation. Google Meet link sent on WhatsApp before your session.</p>
+    </div>
+  );
+}
+
+function ChatTab() {
+  const [input, setInput] = useState("");
+  const [showMeet, setShowMeet] = useState(false);
+
+  const sendOnWhatsApp = () => {
+    if (!input.trim()) return;
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(input)}`;
+    window.open(url, "_blank");
+    setInput("");
+  };
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="px-5 pt-6 pb-3 flex items-center justify-between">
+        <h1 className="font-serif text-xl text-[#EFEAE0]">Messages</h1>
+        <button onClick={() => setShowMeet(true)} className="flex items-center gap-1.5 text-xs rounded-full bg-[#233833] text-[#C9A24B] px-3 py-1.5">📹 Join Meet</button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-5 flex flex-col gap-2 pb-3">
+        <div className="max-w-[85%] rounded-2xl px-4 py-2 text-sm bg-[#172B27] border border-[#233833] text-[#EFEAE0] self-start">
+          Namaste! Write below and it'll open in WhatsApp so I actually see it 🙏
+        </div>
+      </div>
+      <div className="px-5 pb-24 flex gap-2">
+        <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && sendOnWhatsApp()}
+               placeholder="Write a message…" className="flex-1 rounded-full bg-[#172B27] border border-[#233833] px-4 py-2 text-sm text-[#EFEAE0] focus:outline-none focus:border-[#C9A24B]/60" />
+        <button onClick={sendOnWhatsApp} className="w-10 h-10 rounded-full bg-[#25D366] flex items-center justify-center">➤</button>
+      </div>
+      {showMeet && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-6">
+          <div className="w-full max-w-xs rounded-2xl bg-[#172B27] border border-[#233833] p-6 text-center">
+            <p className="text-3xl mb-3">📹</p>
+            <p className="text-[#EFEAE0] font-medium mb-1">Session link</p>
+            <p className="text-xs text-[#8FA69C] mb-5">meet.google.com/xyz-abcd-efg</p>
+            <div className="flex flex-col gap-2">
+              <button className="rounded-full bg-[#C9A24B] text-[#10201E] text-sm py-2 font-medium">Open in Google Meet</button>
+              <button onClick={() => setShowMeet(false)} className="rounded-full border border-[#233833] text-[#8FA69C] text-sm py-2">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProfileTab({ streak, totalMinutes }) {
+  const qrData = encodeURIComponent("https://dhanu-cyber.github.io/Uday-meditated/");
+  return (
+    <div className="px-5 pt-6 pb-24 flex flex-col items-center gap-5">
+      <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#C9A24B] to-[#7A9B76] flex items-center justify-center text-[#10201E] text-2xl font-serif">D</div>
+      <div className="text-center">
+        <h1 className="font-serif text-xl text-[#EFEAE0]">Dhanu</h1>
+        <p className="text-xs text-[#8FA69C]">Meditation Coach · Sleep · Energy · Self-Awareness</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 w-full">
+        <div className="rounded-2xl bg-[#172B27] border border-[#233833] p-4 text-center">
+          <p className="text-xl mb-1">🔥</p>
+          <p className="text-[#EFEAE0] font-medium">{streak} days</p>
+          <p className="text-[10px] text-[#8FA69C]">Current streak</p>
+        </div>
+        <div className="rounded-2xl bg-[#172B27] border border-[#233833] p-4 text-center">
+          <p className="text-xl mb-1">🌙</p>
+          <p className="text-[#EFEAE0] font-medium">{totalMinutes}m</p>
+          <p className="text-[10px] text-[#8FA69C]">Total practice</p>
+        </div>
+      </div>
+      <div className="rounded-2xl bg-[#172B27] border border-[#233833] p-5 flex flex-col items-center gap-3 w-full">
+        <p className="text-sm text-[#8FA69C]">Share your booking link</p>
+        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${qrData}`} alt="QR code to booking page" className="rounded-xl" width={160} height={160} />
+        <p className="text-[10px] text-[#5E7168]">Clients scan this to see services & pick a slot</p>
+      </div>
+      <div className="rounded-2xl bg-[#172B27] border border-[#233833] p-5 flex flex-col items-center gap-3 w-full">
+        <p className="text-sm text-[#8FA69C]">GPay for session payment</p>
+        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`upi://pay?pa=${UPI_ID}&pn=Dhanu Meditation`)}`} alt="GPay UPI QR code" className="rounded-xl" width={160} height={160} />
+        <p className="text-[10px] text-[#5E7168]">Shown to client after booking is confirmed</p>
+      </div>
+    </div>
+  );
+}
+
+function CoachApp() {
+  const [tab, setTab] = useState("home");
+  const [streak, setStreak] = useState(12);
+  const [totalMinutes, setTotalMinutes] = useState(340);
+
+  const handleSessionComplete = (seconds) => {
+    setTotalMinutes((m) => m + Math.round(seconds / 60));
+    setStreak((s) => s + 1);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#10201E] text-[#EFEAE0] max-w-md mx-auto relative" style={{ fontFamily: "system-ui, sans-serif" }}>
+      <div className="min-h-screen pb-4">
+        {tab === "home" && <HomeTab streak={streak} setTab={setTab} />}
+        {tab === "timer" && <TimerTab onSessionComplete={handleSessionComplete} />}
+        {tab === "booking" && <BookingTab />}
+        {tab === "chat" && <ChatTab />}
+        {tab === "profile" && <ProfileTab streak={streak} totalMinutes={totalMinutes} />}
+      </div>
+      <BottomNav tab={tab} setTab={setTab} />
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<CoachApp />);
+</script>
+</body>
+</html>
